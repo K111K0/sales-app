@@ -1,0 +1,50 @@
+version: '3.8'
+
+services:
+  salespro:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: DhyafaTech-Management
+    ports:
+      - "80:80"
+      # Uncomment for HTTPS/SSL with reverse proxy
+      # - "443:443"
+    environment:
+      # Production environment variables
+      NGINX_HOST: localhost
+      NGINX_PORT: 80
+    volumes:
+      # Mount logs
+      - ./logs/nginx:/var/log/nginx
+      # Mount cache directory (optional)
+      - ./cache:/var/cache/nginx
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 5s
+    networks:
+      - salespro-network
+
+  # Optional: Redis for caching/sessions (uncomment if needed)
+  # redis:
+  #   image: redis:7-alpine
+  #   container_name: salespro-redis
+  #   ports:
+  #     - "6379:6379"
+  #   volumes:
+  #     - redis_data:/data
+  #   restart: unless-stopped
+  #   networks:
+  #     - salespro-network
+
+networks:
+  salespro-network:
+    driver: bridge
+
+volumes:
+  # redis_data:
+  #   driver: local

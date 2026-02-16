@@ -1,0 +1,21 @@
+﻿name: Sync CS-Cart Data
+on:
+  schedule:
+    - cron: '0 */6 * * *'
+  workflow_dispatch:
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - run: npm ci
+      - run: |
+          VITE_SUPABASE_URL=${{ secrets.VITE_SUPABASE_URL }} \
+          SUPABASE_SERVICE_ROLE_KEY=${{ secrets.SUPABASE_SERVICE_ROLE_KEY }} \
+          CSCART_USERNAME=${{ secrets.CSCART_USERNAME }} \
+          CSCART_API_KEY=${{ secrets.CSCART_API_KEY }} \
+          npm run sync:cscart

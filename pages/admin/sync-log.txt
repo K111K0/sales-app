@@ -1,0 +1,7 @@
+[START] Google Sheets data sync
+[PROCESSING] Current Active Customers -> sheet_current_active_customers
+  [INFO] CSV has 6414 rows
+  [SUCCESS] Inserted 6414 rows
+[PROCESSING] New Customers -> sheet_new_customers
+  [INFO] CSV has 13055 rows
+  [WARNING] Constraint violation - trying individual inserts

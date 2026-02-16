@@ -1,0 +1,11 @@
+node_modules
+dist
+build
+.git
+.gitignore
+npm-debug.log
+Dockerfile
+.vscode
+.env
+.env.local
+.env.local.example

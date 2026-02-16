@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Offline - SalesPro</title>
+    <style>
+      * {
+        margin: 0;
+        padding: 0;
+        box-sizing: border-box;
+      }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+      }
+
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue', sans-serif;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: linear-gradient(135deg, #1d4ed8 0%, #1e40af 100%);
+        color: #fff;
+      }
+
+      .offline-container {
+        text-align: center;
+        padding: 40px 20px;
+        max-width: 500px;
+      }
+
+      .offline-icon {
+        width: 120px;
+        height: 120px;
+        margin: 0 auto 30px;
+        opacity: 0.9;
+      }
+
+      h1 {
+        font-size: 28px;
+        margin-bottom: 15px;
+        font-weight: 600;
+      }
+
+      p {
+        font-size: 16px;
+        line-height: 1.6;
+        margin-bottom: 30px;
+        opacity: 0.9;
+      }
+
+      .status-info {
+        background: rgba(255, 255, 255, 0.1);
+        backdrop-filter: blur(10px);
+        border-radius: 12px;
+        padding: 20px;
+        margin-bottom: 30px;
+        border: 1px solid rgba(255, 255, 255, 0.2);
+      }
+
+      .status-info strong {
+        display: block;
+        font-size: 14px;
+        margin-bottom: 8px;
+      }
+
+      .status-indicator {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 50%;
+        background: #ef4444;
+        margin-right: 8px;
+        animation: pulse 2s infinite;
+      }
+
+      @keyframes pulse {
+        0%, 100% {
+          opacity: 1;
+        }
+        50% {
+          opacity: 0.5;
+        }
+      }
+
+      .action-buttons {
+        display: flex;
+        gap: 12px;
+        justify-content: center;
+        flex-wrap: wrap;
+      }
+
+      button {
+        padding: 12px 24px;
+        border: none;
+        border-radius: 8px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.3s ease;
+      }
+
+      .btn-primary {
+        background: rgba(255, 255, 255, 0.95);
+        color: #1d4ed8;
+      }
+
+      .btn-primary:hover {
+        background: #fff;
+        transform: translateY(-2px);
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+      }
+
+      .btn-secondary {
+        background: rgba(255, 255, 255, 0.2);
+        color: #fff;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+      }
+
+      .btn-secondary:hover {
+        background: rgba(255, 255, 255, 0.3);
+        transform: translateY(-2px);
+      }
+
+      .offline-tips {
+        margin-top: 40px;
+        text-align: left;
+        background: rgba(0, 0, 0, 0.1);
+        padding: 20px;
+        border-radius: 8px;
+        font-size: 14px;
+      }
+
+      .offline-tips h3 {
+        margin-bottom: 12px;
+        font-size: 16px;
+      }
+
+      .offline-tips ul {
+        list-style: none;
+        padding: 0;
+      }
+
+      .offline-tips li {
+        margin-bottom: 8px;
+        padding-left: 24px;
+        position: relative;
+      }
+
+      .offline-tips li:before {
+        content: "✓";
+        position: absolute;
+        left: 0;
+        color: #4ade80;
+      }
+
+      .connection-status {
+        margin-top: 20px;
+        font-size: 13px;
+        opacity: 0.8;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="offline-container">
+      <!-- Offline Icon SVG -->
+      <svg class="offline-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M8 16.5A10 10 0 1 1 12 2"></path>
+        <path d="M12 6v6l4 2"></path>
+      </svg>
+
+      <h1>You're Offline</h1>
+      <p>DhyafaTech Managementrequires an internet connection to sync your data and access all features.</p>
+
+      <div class="status-info">
+        <strong>
+          <span class="status-indicator"></span>
+          No Internet Connection
+        </strong>
+        Check your WiFi or mobile data settings and try again.
+      </div>
+
+      <div class="action-buttons">
+        <button class="btn-primary" onclick="retryConnection()">
+          Retry Connection
+        </button>
+        <button class="btn-secondary" onclick="goHome()">
+          Go to Home
+        </button>
+      </div>
+
+      <div class="offline-tips">
+        <h3>📋 What You Can Do While Offline</h3>
+        <ul>
+          <li>View previously loaded customer data</li>
+          <li>Read cached visit history</li>
+          <li>Review past call logs</li>
+          <li>Check offline-available pages</li>
+        </ul>
+      </div>
+
+      <div class="connection-status" id="connectionStatus">
+        <strong>Checking connection...</strong>
+      </div>
+    </div>
+
+    <script>
+      // Check connection status
+      function checkConnection() {
+        if (navigator.onLine) {
+          document.getElementById('connectionStatus').innerHTML = 
+          '<strong style="color: #4ade80;">✓ You\'re connected! Reloading...</strong>';
+          setTimeout(() => {
+            location.reload();
+          }, 1500);
+        } else {
+          document.getElementById('connectionStatus').innerHTML = 
+          '<strong>Still offline. Waiting for connection...</strong>';
+        }
+      }
+
+      // Retry connection
+      function retryConnection() {
+        checkConnection();
+      }
+
+      // Go to home/dashboard
+      function goHome() {
+        const hash = window.location.hash || '#/dashboard';
+        window.location.href = '/' + hash;
+      }
+
+      // Listen for connection changes
+      window.addEventListener('online', () => {
+        console.log('✅ Connection restored');
+        document.getElementById('connectionStatus').innerHTML = 
+        '<strong style="color: #4ade80;">✓ Connection restored! Reloading...</strong>';
+        setTimeout(() => {
+          location.reload();
+        }, 1000);
+      });
+
+      window.addEventListener('offline', () => {
+        console.log('❌ Connection lost');
+        document.getElementById('connectionStatus').innerHTML = 
+        '<strong>Connection lost. Please check your network.</strong>';
+      });
+
+      // Initial check
+      checkConnection();
+
+      // Periodic check every 5 seconds
+      setInterval(checkConnection, 5000);
+    </script>
+  </body>
+</html>

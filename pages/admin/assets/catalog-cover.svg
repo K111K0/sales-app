@@ -1,0 +1,20 @@
+<svg viewBox="0 0 500 700" xmlns="http://www.w3.org/2000/svg">
+  <!-- Purple D Logo as PDF Cover Preview -->
+  <rect width="500" height="700" fill="#7C3AED"/>
+  
+  <!-- Left Rectangle -->
+  <rect x="80" y="140" width="150" height="420" fill="#7C3AED"/>
+  
+  <!-- Right Circle (D shape) -->
+  <circle cx="310" cy="350" r="140" fill="#7C3AED"/>
+  <rect x="310" y="210" width="140" height="280" fill="#7C3AED"/>
+  
+  <!-- Divider Line -->
+  <line x1="230" y1="140" x2="230" y2="560" stroke="white" stroke-width="8" opacity="0.3"/>
+  
+  <!-- Small decorative dot on left -->
+  <circle cx="155" cy="350" r="15" fill="white" opacity="0.8"/>
+  
+  <!-- Text -->
+  <text x="250" y="630" font-size="24" font-weight="bold" text-anchor="middle" fill="white" opacity="0.9">كتالوج ضيافتك 2026</text>
+</svg>

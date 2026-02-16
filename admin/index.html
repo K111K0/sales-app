@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Dhyafatech Management</title>
+    <link rel="dns-prefetch" href="https://api.supabase.co" />
+    <link rel="dns-prefetch" href="https://generativelanguage.googleapis.com" />
+    <link rel="preconnect" href="https://api.supabase.co" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="icon" type="image/png" href="/icons/favicon-32x32.png" sizes="32x32" />
+    <link rel="icon" type="image/png" href="/icons/favicon-16x16.png" sizes="16x16" />
+    <link rel="apple-touch-icon" href="/icons/icon-180x180.png" />
+    <link rel="manifest" href="/manifest-admin.json" />
+    <meta name="theme-color" content="#0f172a" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Dhyafatech Management" />
+    <script>
+      (() => {
+        try {
+          const savedTheme = localStorage.getItem('salespro_theme_mode');
+          const savedLanguage = localStorage.getItem('language');
+          const root = document.documentElement;
+          const isDark = savedTheme === 'dark';
+          root.classList.toggle('dark', isDark);
+          root.setAttribute('data-theme', isDark ? 'dark' : 'light');
+          const isArabic = savedLanguage === 'ar';
+          root.lang = isArabic ? 'ar' : 'en';
+          root.dir = isArabic ? 'rtl' : 'ltr';
+        } catch {
+          // Ignore storage access errors and use app defaults.
+        }
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/index.tsx"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js', { scope: '/' }).catch((error) => {
+            console.error('Service Worker registration failed:', error);
+          });
+        });
+      }
+    </script>
+  </body>
+</html>

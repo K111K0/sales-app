@@ -1,0 +1,9 @@
+{
+  "name": "Dhyafatech Management",
+  "description": "A high-performance, mobile-first sales representative management system featuring geolocation tracking, customer analytics, and efficient visit workflows.",
+  "requestFramePermissions": [
+    "camera",
+    "microphone",
+    "geolocation"
+  ]
+}

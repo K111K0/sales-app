@@ -1,0 +1,16 @@
+[build]
+  command = "npm run build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"
+
+[[redirects]]
+  from = "/*"
+  to = "/index.html"
+  status = 200
+
+# Environment variables for production
+# Set these in Netlify dashboard under Site Settings > Build & Deploy > Environment
+# Required variables:
+# - VITE_GEMINI_API_KEY: Your Google Gemini API key

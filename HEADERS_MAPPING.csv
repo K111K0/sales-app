@@ -1,0 +1,40 @@
+export type DataMappingKey = 
+  | "cs_cart_admin_users.cs_cart_user_id"
+  | "cs_cart_admin_users.email"
+  | "users.User"
+  | "users.cs_cart_user_id"
+  | "users.user_id"
+  | "audit_logs.user_id"
+  | "cscart_orders.cs_cart_user_id"
+  | "cscart_orders.user_id"
+  | "calls_submit.user_id"
+  | "visits.assignee"
+  | "cs_carts.cs_cart_user_id"
+  | "bnpl_customers.sales_rep_id"
+  | "bnpl_orders.sales_rep_id"
+  | "bnpl_branches.manager_email"
+  | "bnpl_transactions.created_by"
+  | "bnpl_customer_actions.assigned_to"
+  | "bnpl_customer_actions.created_by"
+  | "bnpl_system_events.user_id";
+
+export const STRICT_MAPPINGS: Record<DataMappingKey, ProfileRef> = {
+  "cs_cart_admin_users.cs_cart_user_id": "profiles.user_id",
+  "cs_cart_admin_users.email": "profiles.email",
+  "users.User": "profiles.email",
+  "users.cs_cart_user_id": "profiles.user_id",
+  "users.user_id": "profiles.id",
+  "audit_logs.user_id": "profiles.id",
+  "cscart_orders.cs_cart_user_id": "profiles.user_id",
+  "cscart_orders.user_id": "profiles.id",
+  "calls_submit.user_id": "profiles.id",
+  "visits.assignee": "profiles.email",
+  "cs_carts.cs_cart_user_id": "profiles.user_id",
+  "bnpl_customers.sales_rep_id": "profiles.id",
+  "bnpl_orders.sales_rep_id": "profiles.id",
+  "bnpl_branches.manager_email": "profiles.email",
+  "bnpl_transactions.created_by": "profiles.id",
+  "bnpl_customer_actions.assigned_to": "profiles.id",
+  "bnpl_customer_actions.created_by": "profiles.id",
+  "bnpl_system_events.user_id": "profiles.id",
+};

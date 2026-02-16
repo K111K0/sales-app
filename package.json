@@ -1,0 +1,50 @@
+{
+  "name": "DhyafaTech-Management",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "sync:cscart": "node scripts/sync-cscart-to-supabase.mjs",
+    "upsert:orders": "node upsert-real-orders.mjs",
+    "upsert:orders:watch": "node upsert-orders-cron.mjs",
+    "check:schema-drift": "node scripts/check-schema-drift.mjs",
+    "typecheck": "tsc --noEmit",
+    "diag:contracts": "node scripts/diag-contracts.mjs",
+    "diag:security": "node scripts/diag-security.mjs",
+    "verify:pwa": "node scripts/verify-pwa.mjs",
+    "verify:pwa:after-build": "npm run build && npm run verify:pwa"
+  },
+  "dependencies": {
+    "@google/genai": "^1.38.0",
+    "@sjmc11/tourguidejs": "^0.0.27",
+    "@supabase/supabase-js": "^2.95.3",
+    "@tailwindcss/vite": "^4.1.18",
+    "d3": "^7.9.0",
+    "date-fns": "^3.6.0",
+    "firebase": "^12.8.0",
+    "html2pdf.js": "^0.14.0",
+    "lucide-react": "^0.563.0",
+    "node-cron": "^4.2.1",
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "react-router-dom": "^7.13.0",
+    "react-window": "^2.2.6",
+    "recharts": "^3.7.0",
+    "sharp": "^0.34.5",
+    "sonner": "^2.0.7",
+    "vite-plugin-compression": "^0.5.1",
+    "zustand": "^5.0.10"
+  },
+  "devDependencies": {
+    "@types/node": "^22.14.0",
+    "@vitejs/plugin-react": "^5.1.2",
+    "autoprefixer": "^10.4.23",
+    "postcss": "^8.5.6",
+    "tailwindcss": "^3.4.19",
+    "typescript": "^5.9.3",
+    "vite": "^6.4.1"
+  }
+}

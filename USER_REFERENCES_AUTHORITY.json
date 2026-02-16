@@ -1,0 +1,256 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "lastUpdated": "2026-02-14",
+    "description": "Single source of truth for user identification across all tables and services",
+    "purpose": "Normalize user references and eliminate header name conflicts"
+  },
+  "canonical_user_identifiers": {
+    "primary": {
+      "id": {
+        "name": "id",
+        "type": "uuid",
+        "tables": ["profiles", "audit_logs", "auth.users"],
+        "description": "Primary Supabase UUID - immutable, globally unique",
+        "priority": 1
+      },
+      "email": {
+        "name": "email",
+        "type": "text",
+        "tables": ["profiles", "cs_cart_admin_users", "users", "cscart_orders", "targets"],
+        "description": "Email address - unique, human-readable",
+        "priority": 2
+      }
+    },
+    "secondary": {
+      "cs_cart_user_id": {
+        "name": "cs_cart_user_id",
+        "type": "text",
+        "tables": ["profiles", "cs_cart_admin_users", "users", "cscart_orders"],
+        "description": "CS-Cart external system identifier",
+        "priority": 3
+      },
+      "full_name": {
+        "name": "full_name",
+        "type": "text",
+        "tables": ["profiles"],
+        "aliases": ["name", "Name"],
+        "description": "User full name - can change, for display only",
+        "priority": 4
+      }
+    }
+  },
+  "table_header_mappings": {
+    "profiles": {
+      "headers": ["id", "email", "full_name", "cs_cart_user_id", "role", "updated_at"],
+      "primary_key": "id",
+      "identity_fields": {
+        "id": "profiles.id",
+        "email": "profiles.email",
+        "full_name": "profiles.full_name",
+        "cs_cart_user_id": "profiles.user_id"
+      }
+    },
+    "cs_cart_admin_users": {
+      "headers": ["id", "cs_cart_user_id", "email", "first_name", "last_name", "phone", "status", "created_at", "updated_at"],
+      "primary_key": "id",
+      "identity_fields": {
+        "id": "cs_cart_admin_users.id",
+        "cs_cart_user_id": "cs_cart_admin_users.cs_cart_user_id",
+        "email": "cs_cart_admin_users.email",
+        "full_name": "CONCAT(cs_cart_admin_users.first_name, ' ', cs_cart_admin_users.last_name)"
+      }
+    },
+    "users": {
+      "headers": ["User", "Name", "Role", "cs_cart_user_id", "user_id"],
+      "primary_key": "User",
+      "identity_fields": {
+        "email": "users.User",
+        "full_name": "users.Name",
+        "cs_cart_user_id": "users.cs_cart_user_id",
+        "user_id": "users.user_id"
+      }
+    },
+    "audit_logs": {
+      "headers": ["id", "user_id", "user_name", "user_role", "action_type", "component", "payload", "created_at"],
+      "primary_key": "id",
+      "identity_fields": {
+        "id": "audit_logs.user_id",
+        "full_name": "audit_logs.user_name",
+        "role": "audit_logs.user_role"
+      }
+    },
+    "cscart_orders": {
+      "headers": ["order_id", "cs_cart_user_id", "issuer_id", "issuer_name", "issuer_email", "firstname", "lastname", "email"],
+      "primary_key": "order_id",
+      "identity_fields": {
+        "cs_cart_user_id": "cscart_orders.cs_cart_user_id",
+        "id": "cscart_orders.issuer_id",
+        "full_name": "cscart_orders.issuer_name",
+        "email": "cscart_orders.issuer_email"
+      }
+    },
+    "cs_carts": {
+      "headers": ["id", "cs_cart_user_id", "user_id", "order_id", "cart_id"],
+      "primary_key": "id",
+      "identity_fields": {
+        "cs_cart_user_id": "cs_carts.cs_cart_user_id",
+        "user_id": "cs_carts.user_id"
+      }
+    },
+    "calls_submit": {
+      "headers": ["id", "user_id", "customer_id", "customer_name", "call_status", "created_at"],
+      "primary_key": "id",
+      "identity_fields": {
+        "id": "calls_submit.user_id",
+        "customer_name": "calls_submit.customer_name"
+      }
+    },
+    "visits": {
+      "headers": ["id", "user_id", "customer_id", "customer_name", "timestamp", "created_at"],
+      "primary_key": "id",
+      "identity_fields": {
+        "id": "visits.user_id",
+        "customer_name": "visits.customer_name"
+      }
+    },
+    "targets": {
+      "headers": ["id", "email", "Name", "target_calls", "target_visits", "working_days"],
+      "primary_key": "id",
+      "identity_fields": {
+        "email": "targets.email",
+        "full_name": "targets.Name"
+      }
+    }
+  },
+  "header_normalization_rules": {
+    "user_identifier_patterns": [
+      {
+        "pattern": "^id$|^user_id$|^issuer_id$",
+        "normalize_to": "user_id",
+        "type": "uuid",
+        "lookup": "profiles.id"
+      },
+      {
+        "pattern": "^email$|^user_email$|^issuer_email$",
+        "normalize_to": "email",
+        "type": "text",
+        "lookup": "profiles.email"
+      },
+      {
+        "pattern": "^cs_cart_user_id$|^cs_cart.*user.*id$",
+        "normalize_to": "cs_cart_user_id",
+        "type": "text",
+        "lookup": "cs_cart_admin_users.cs_cart_user_id"
+      },
+      {
+        "pattern": "^name$|^full_name$|^Name$|^user_name$|^issuer_name$|^first_name|^last_name|^firstname|^lastname",
+        "normalize_to": "full_name",
+        "type": "text",
+        "lookup": "profiles.full_name"
+      },
+      {
+        "pattern": "^role$|^user_role$|^Role$",
+        "normalize_to": "role",
+        "type": "text",
+        "lookup": "profiles.role"
+      }
+    ]
+  },
+  "resolution_priority": {
+    "lookup_order": [
+      {
+        "step": 1,
+        "method": "uuid_id",
+        "query": "SELECT * FROM profiles WHERE id = $1",
+        "input": "user_id (uuid)"
+      },
+      {
+        "step": 2,
+        "method": "email",
+        "query": "SELECT * FROM profiles WHERE email = $1",
+        "input": "email"
+      },
+      {
+        "step": 3,
+        "method": "cs_cart_user_id",
+        "query": "SELECT * FROM cs_cart_admin_users WHERE cs_cart_user_id = $1",
+        "input": "cs_cart_user_id"
+      },
+      {
+        "step": 4,
+        "method": "cs_cart_admin_users.id",
+        "query": "SELECT * FROM cs_cart_admin_users WHERE id = $1",
+        "input": "id from cs_cart_admin_users"
+      }
+    ]
+  },
+  "field_transformations": {
+    "full_name_construction": {
+      "from_cs_cart": "CONCAT(first_name, ' ', last_name)",
+      "from_cscart_orders": "COALESCE(issuer_name, CONCAT(firstname, ' ', lastname))",
+      "from_users_table": "users.Name"
+    },
+    "user_lookup": {
+      "by_email": "profiles.email",
+      "by_id": "profiles.id",
+      "by_name": "profiles.full_name",
+      "by_cs_cart_id": "profiles.user_id"
+    }
+  },
+  "common_queries": {
+    "get_user_by_email": {
+      "query": "SELECT id, email, full_name, cs_cart_user_id, role FROM profiles WHERE email = $1",
+      "params": ["email"]
+    },
+    "get_user_by_id": {
+      "query": "SELECT id, email, full_name, cs_cart_user_id, role FROM profiles WHERE id = $1",
+      "params": ["user_id (uuid)"]
+    },
+    "get_user_by_cs_cart_id": {
+      "query": "SELECT p.id, p.email, p.full_name, p.cs_cart_user_id, p.role FROM profiles p JOIN cs_cart_admin_users c ON p.cs_cart_user_id = c.cs_cart_user_id WHERE p.cs_cart_user_id = $1",
+      "params": ["cs_cart_user_id"]
+    },
+    "get_all_user_identifiers": {
+      "query": "SELECT id, email, full_name, cs_cart_user_id, role FROM profiles WHERE id = $1 OR email = $2 OR cs_cart_user_id = $3",
+      "params": ["id", "email", "cs_cart_user_id"],
+      "note": "Pass any identifier, nulls for others"
+    }
+  },
+  "conflicts_and_aliases": {
+    "case_sensitivity": {
+      "tables_case_sensitive": ["cscart_orders (User, Name)"],
+      "note": "Most PostgreSQL identifiers are case-insensitive in queries but case-sensitive in JSON"
+    },
+    "duplicate_meanings": [
+      {
+        "field": "User",
+        "appears_in": "users table",
+        "actual_meaning": "email",
+        "correct_mapping": "profiles.email"
+      },
+      {
+        "field": "Name",
+        "appears_in": "users table, targets table",
+        "actual_meaning": "full_name",
+        "correct_mapping": "profiles.full_name"
+      },
+      {
+        "field": "Role",
+        "appears_in": "users table",
+        "actual_meaning": "user role",
+        "correct_mapping": "profiles.role"
+      }
+    ]
+  },
+  "implementation_guide": {
+    "normalize_user_reference": {
+      "function": "normalizeUserReference(input: any): { id: uuid, email: string, full_name: string, cs_cart_user_id: string }",
+      "logic": "1. Detect input type (uuid, email, name pattern)\n2. Use resolution_priority lookup_order\n3. Return canonical object with all identifiers\n4. Cache result for performance"
+    },
+    "validate_header": {
+      "function": "validateAndNormalizeHeader(header: string): string",
+      "logic": "1. Match header against header_normalization_rules\n2. Return canonical field name\n3. Log any aliasing for audit"
+    }
+  }
+}

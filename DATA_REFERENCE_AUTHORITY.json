@@ -1,0 +1,437 @@
+{
+  "_meta": {
+    "created": "2026-02-14",
+    "purpose": "Single source of truth for data mapping, user identity references, and join patterns",
+    "rule": "Never deviate from these mappings - this IS the project reality"
+  },
+  
+  "user_identity_hierarchy": {
+    "description": "THE authoritative chain for user/agent identity across the entire system",
+    "source_of_truth": "profiles (PRIMARY) + cscart_admin_users (supplementary for legacy CS-Cart data)",
+    "equivalencies": {
+      "auth.users.id": "unique auth identifier",
+      "profiles.id": "same as auth.users.id, PRIMARY KEY",
+      "profiles.full_name": "authoritative user display name",
+      "profiles.user_id": "reference to CS-Cart system (optional, for integration)",
+      "cscart_admin_users.cs_cart_user_id": "TEXT ID from CS-Cart system",
+      "users.user_id": "legacy mapping table, references cs_cart_admin_users.cs_cart_user_id"
+    },
+    "central_join_key": "profiles.id (auth.users.id)",
+    "user_name_sources": {
+      "rank_1_authoritative": "profiles.full_name",
+      "rank_2_fallback": "cscart_admin_users.first_name + cscart_admin_users.last_name (if cs_cart_user_id populated)",
+      "rank_3_denormalized": "audit_logs.user_name, idle_order_comments.user_name (already captured at transaction time)",
+      "never_use_alone": "visits.user_id, calls_submit.user_id (only IDs, must JOIN)"
+    }
+  },
+
+  "tables_by_category": {
+    "identity_sources": {
+      "cscart_admin_users": {
+        "role": "PRIMARY SOURCE",
+        "user_identifier": "cs_cart_user_id (TEXT)",
+        "user_name_fields": ["first_name", "last_name"],
+        "key_relationships": "parent to cs_cart_orders, profiles, users table",
+        "join_on": "cscart_admin_users.cs_cart_user_id = {any_table}.user_id_reference",
+        "best_for": "Getting COMPLETE user profile with name, email, status, user_type"
+      },
+      "profiles": {
+        "role": "SECONDARY SOURCE",
+        "user_identifier": "id (auth.users.id)",
+        "user_name_fields": ["full_name"],
+        "key_relationships": "1:1 with auth.users, FK to cscart_admin_users via cs_cart_user_id",
+        "join_on": "profiles.id = auth.users.id",
+        "best_for": "Auth-linked user data, role information"
+      },
+      "users": {
+        "role": "MAPPING TABLE",
+        "user_identifier": "User (TEXT), user_id (TEXT ref to cs_cart_user_id)",
+        "user_name_fields": ["Name"],
+        "key_relationships": "bridges cscart_admin_users and roles",
+        "join_on": "users.user_id = cscart_admin_users.cs_cart_user_id",
+        "best_for": "Legacy/mapping purposes, not primary"
+      }
+    },
+
+    "transaction_tables": {
+      "visits": {
+        "user_identifier_stored": "user_id (UUID, references auth.users)",
+        "user_name_stored": "NONE - MISSING DATA",
+        "correct_approach": "JOIN profiles OR cscart_admin_users to get user_name",
+        "join_pattern": "visits.user_id → profiles.id → profiles.user_id → cscart_admin_users.cs_cart_user_id",
+        "alternative_pattern": "visits.user_id → cscart_admin_users.profile_id (if populated)"
+      },
+      "calls_submit": {
+        "user_identifier_stored": "user_id (UUID, references auth.users)",
+        "user_name_stored": "NONE - MISSING DATA",
+        "correct_approach": "JOIN profiles OR cscart_admin_users to get user_name",
+        "join_pattern": "calls_submit.user_id → profiles.id → profiles.user_id → cscart_admin_users.cs_cart_user_id"
+      },
+      "cscart_orders": {
+        "user_identifier_stored": "issuer_id (TEXT), cs_cart_user_id (UUID)",
+        "user_name_stored": "issuer_name (TEXT, already denormalized)",
+        "correct_approach": "Use issuer_name directly OR join cs_cart_admin_users on cs_cart_user_id",
+        "join_pattern": "cscart_orders.cs_cart_user_id → cscart_admin_users.id"
+      }
+    },
+
+    "audit_tables": {
+      "audit_logs": {
+        "user_identifier_stored": "user_id (UUID)",
+        "user_name_stored": "user_name (TEXT, DENORMALIZED - already captured at log time)",
+        "user_role_stored": "user_role (TEXT, DENORMALIZED)",
+        "correct_approach": "Use user_name directly - it was captured immutably when logged",
+        "note": "This is audit-safe - user_name cannot change retroactively"
+      },
+      "idle_order_comments": {
+        "user_identifier_stored": "user_id (UUID nullable), user_name (TEXT required)",
+        "user_name_stored": "user_name (TEXT, DENORMALIZED)",
+        "correct_approach": "Use user_name directly, user_id is optional",
+        "note": "Comment author is preserved in user_name field"
+      },
+      "cscart_orders_audit": {
+        "user_identifier_stored": "performed_by (UUID nullable)",
+        "user_name_stored": "NONE in table, but captured in old_row/new_row JSONB",
+        "correct_approach": "Extract from old_row/new_row JSON or JOIN cscart_admin_users",
+        "note": "Audit trail - consider parsing JSON payload"
+      },
+      "bnpl_system_events": {
+        "user_identifier_stored": "user_id (UUID nullable)",
+        "user_name_stored": "user_name (TEXT, DENORMALIZED nullable)",
+        "correct_approach": "Use user_name if present, else JOIN on user_id",
+        "note": "Event tracking - name may be captured at event time"
+      }
+    },
+
+    "other_tables": {
+      "bnpl_system_events": {
+        "user_denormalization": true,
+        "fields": ["user_id", "user_name"],
+        "best_practice": "Use user_name, fallback to JOIN profiles on user_id"
+      },
+      "bnpl_transactions": {
+        "user_fields": ["created_by", "created_by_name"],
+        "denormalization": true,
+        "best_practice": "Use created_by_name (TEXT), created_by (UUID) is backup"
+      },
+      "bnpl_customer_actions": {
+        "user_fields": ["created_by", "created_by_name", "assigned_to", "assigned_to_name"],
+        "denormalization": true,
+        "best_practice": "Use *_name fields directly, *_to/_by fields are IDs"
+      },
+      "location_tracking": {
+        "user_identifier_stored": "user_id (UUID)",
+        "user_name_stored": "NONE",
+        "correct_approach": "JOIN profiles on id",
+        "join_pattern": "location_tracking.user_id → profiles.id"
+      },
+      "notifications": {
+        "user_fields": ["created_by", "created_by_name"],
+        "denormalization": true,
+        "best_practice": "Use created_by_name (always present in properly logged data)"
+      }
+    }
+  },
+
+  "join_templates": {
+    "get_user_name_for_visit": {
+      "required": "visits table needs user_name",
+      "solution": "JOIN via profiles or direct cscart join",
+      "query_pattern_1": "visits JOIN profiles ON visits.user_id = profiles.id; SELECT profiles.full_name",
+      "query_pattern_2": "visits JOIN profiles ON visits.user_id = profiles.id JOIN cscart_admin_users ON profiles.user_id = cscart_admin_users.cs_cart_user_id; SELECT CONCAT(cscart_admin_users.first_name, ' ', cscart_admin_users.last_name)",
+      "recommended": "Pattern 2 - uses authoritative cscart_admin_users for name"
+    },
+    "get_user_name_for_call": {
+      "required": "calls_submit table needs user_name",
+      "solution": "Same as visit",
+      "query_pattern": "calls_submit JOIN profiles ON calls_submit.user_id = profiles.id JOIN cscart_admin_users ON profiles.user_id = cscart_admin_users.cs_cart_user_id"
+    },
+    "get_user_info_from_cscart_user_id": {
+      "required": "Any table with cs_cart_user_id",
+      "solution": "Direct join on cscart_admin_users",
+      "query_pattern": "cscart_orders JOIN cscart_admin_users ON cscart_orders.cs_cart_user_id = cscart_admin_users.id"
+    },
+    "get_all_user_metadata": {
+      "required": "Complete user profile",
+      "solution": "Join all three identity sources",
+      "query_pattern": "cscart_admin_users LEFT JOIN profiles ON cscart_admin_users.profile_id = profiles.id LEFT JOIN users ON cscart_admin_users.cs_cart_user_id = users.user_id"
+    }
+  },
+
+  "critical_patterns": {
+    "NEVER": [
+      "Never assume user_name exists in visits or calls_submit tables",
+      "Never use user_id UUID alone without JOINing for name",
+      "Never trust second-hand user_name from denormalized fields without audit context",
+      "Never create user_name at insert time without referencing cscart_admin_users"
+    ],
+    "ALWAYS": [
+      "Always denormalize user_name in audit and transaction tables (audit_logs, idle_order_comments, cscart_orders) at INSERT time",
+      "Always verify user_id references to cscart_admin_users via profiles.user_id",
+      "Always use cscart_admin_users as primary name source when available",
+      "Always JOIN with profiles when only auth.users.id available"
+    ],
+    "CONSIDER": [
+      "Consider adding user_name column to visits and calls_submit for denormalization (at API layer)",
+      "Consider caching cscart_admin_users in memory for frequent lookups (user list is small)",
+      "Consider RLS policies that expose user_name safely without exposing profiles.email"
+    ]
+  },
+
+  "tables_missing_user_name": {
+    "description": "Tables that store user_id but not user_name - REQUIRES JOIN",
+    "tables": [
+      "visits (user_id UUID, NO user_name)",
+      "calls_submit (user_id UUID, NO user_name)",
+      "location_tracking (user_id UUID, NO user_name)",
+      "customers_import (customers_import.assignee=cs_car_admin_users.email, NO user_name)"
+    ],
+    "solution": "Add user_name denormalization column OR always join on retrieval"
+  },
+
+  "tables_with_denormalized_user_name": {
+    "description": "Tables that ALREADY store user_name - use directly",
+    "tables": {
+      "audit_logs": ["user_id", "user_name", "user_role"],
+      "idle_order_comments": ["user_id", "user_name"],
+      "cscart_orders": ["issuer_id", "issuer_name", "cs_cart_user_id"],
+      "bnpl_system_events": ["user_id", "user_name"],
+      "bnpl_transactions": ["created_by", "created_by_name"],
+      "bnpl_customer_actions": ["created_by", "created_by_name", "assigned_to", "assigned_to_name"],
+      "notifications": ["created_by", "created_by_name"]
+    },
+    "best_practice": "Use the *_name fields directly - they were captured at transaction time"
+  },
+
+  "api_layer_guidance": {
+    "submitVisit": {
+      "current_state": "Only stores user_id from auth.users",
+      "should_also_store": "user_name from profiles.full_name OR cscart_admin_users name",
+      "implementation": "In toVisitInsert(), add: user_name = await getProfileName(userId)",
+      "why": "Preserves user identity at transaction time, eliminates JOIN on retrieval"
+    },
+    "submitCall": {
+      "current_state": "Only stores user_id from auth.users",
+      "should_also_store": "user_name from profiles.full_name",
+      "implementation": "Same pattern as submitVisit"
+    },
+    "getVisitWithAgent": {
+      "implementation": "JOIN visits + profiles + cscart_admin_users, return CONCAT(first_name, ' ', last_name) as agent_name"
+    }
+  },
+
+  "data_integrity_checks": {
+    "every_user_in_app_has": [
+      "auth.users record (from Supabase Auth)",
+      "profiles record (id = auth.users.id)",
+      "cscart_admin_users record (if admin/agent)",
+      "users record (legacy, optional)"
+    ],
+    "mapping_chain": "auth.users.id ← profiles.id / profiles.user_id → cscart_admin_users.cs_cart_user_id",
+    "validation_query": "SELECT a.id, p.full_name, c.first_name, c.last_name FROM auth.users a LEFT JOIN profiles p ON a.id = p.id LEFT JOIN cscart_admin_users c ON p.cs_cart_user_id = c.cs_cart_user_id;"
+  },
+
+  "customer_identity_hierarchy": {
+    "description": "AUTHORITATIVE customer/prospect identification across system",
+    "source_of_truth": "customers_import (external data) + cscart_customers (CS-Cart mirror)",
+    "equivalencies": {
+      "customerid": "TEXT primary key in customers_import (from external system)",
+      "customer_id": "TEXT reference to customerid in visits, calls_submit, visits",
+      "customer_name": "TEXT denormalized in visits, calls_submit (captured at transaction time)",
+      "cscart_customers.customer_id": "TEXT, maps to CS-Cart system"
+    },
+    "central_identifier": "customerid from customers_import",
+    "customer_metadata": {
+      "from_customers_import": ["customerid", "customer_name", "customer_location", "customer_email", "phone_number", "class_type", "district", "city", "assignee", "call_assignee"],
+      "from_cscart_customers": ["customer_id", "email", "username", "full_record (JSON)"],
+      "denormalized_in_transactions": ["customer_name in visits, calls_submit, cscart_orders"]
+    },
+    "best_practice": "Always query customers_import for master data, use denormalized customer_name in transaction tables for audit"
+  },
+
+  "visit_workflow_enums": {
+    "description": "Three-stage visit classification (NOT legacy 'outcome' field)",
+    "stage_1_decision_maker_status": {
+      "enum_source": "types.ts DecisionMakerStatus",
+      "table_field": "visits.decision_maker_status",
+      "possible_values": ["MET_DECISION_MAKER", "MET_EMPLOYEE_ONLY", "NO_CONTACT"],
+      "meaning": "WHO did the agent meet during visit"
+    },
+    "stage_2_interest_level": {
+      "enum_source": "types.ts InterestLevel",
+      "table_field": "visits.interest_level",
+      "possible_values": ["HIGH_IMMEDIATE", "MEDIUM_CONSIDERING", "LOW_INTEREST", "EMPLOYEE_COOPERATIVE", "CLOSED_TEMPORARY", "CLOSED_PERMANENT", "NOT_INTERESTED"],
+      "meaning": "WHAT was customer's interest level"
+    },
+    "stage_3_next_action": {
+      "enum_source": "types.ts NextAction",
+      "table_field": "visits.next_action",
+      "possible_values": ["CREATE_ORDER_NOW", "SEND_QUOTATION_NOW", "FOLLOW_UP_24H", "FOLLOW_UP_1W", "FOLLOW_UP_2W", "FOLLOW_UP_LATER"],
+      "meaning": "WHAT should agent do next"
+    },
+    "authority_location": "types.ts enums are source of truth, never hardcode values",
+    "mapping_to_api": "CheckIn.tsx form submits as: decisionMakerStatus, interestLevel, nextAction (camelCase) → converted to snake_case for DB"
+  },
+
+  "call_workflow_enums": {
+    "description": "Call status and outcome tracking",
+    "call_status_enum": {
+      "table_field": "calls_submit.call_status",
+      "possible_values": "CHECK types.ts CallStatus enum",
+      "meaning": "State of the call (initiated, completed, missed, etc)"
+    },
+    "next_action_enum": {
+      "table_field": "calls_submit.next_action",
+      "possible_values": "CHECK types.ts NextAction enum (reuses visit enum)",
+      "meaning": "Follow-up action after call"
+    }
+  },
+
+  "timestamp_authority": {
+    "description": "Which timestamp field to use for each table (denormalization choices)",
+    "visits": {
+      "created_at": "When record was inserted into DB (system generated)",
+      "timestamp": "When visit actually occurred (TEXT string, from form)",
+      "follow_up_scheduled": "When next follow-up should happen (nullable)",
+      "use_for_reporting": "timestamp (user-entered visit date)",
+      "use_for_sorting": "created_at (actual DB insertion)"
+    },
+    "calls_submit": {
+      "created_at": "When call was logged into system",
+      "use_for_everything": "created_at (no separate timestamp field)"
+    },
+    "cscart_orders": {
+      "timestamp": "When order was created in CS-Cart",
+      "created_at": "When synced to Supabase",
+      "updated_at": "Last sync time",
+      "use_for_reporting": "timestamp (true order date from source system)"
+    },
+    "audit_logs": {
+      "created_at": "When action was logged",
+      "immutable": true,
+      "use_for_everything": "created_at"
+    }
+  },
+
+  "location_data_hierarchy": {
+    "description": "Geographic coordinate and address mapping",
+    "coordinate_sources": {
+      "visits.lat, visits.lng": "FROM: geofence check at visit submit time (device location)",
+      "visits.manager_phone_number": "Contact for manager if needed (stored in visits for audit)",
+      "customers_import.customer_location": "TEXT stored location (not parsed coordinates)",
+      "location_tracking.lat, location_tracking.lng": "Continuous tracking points (real-time location history)"
+    },
+    "best_practice": "Use visits.lat/lng for visit-specific geofence, location_tracking for movement analysis, customer_location for display",
+    "geofence_rules": {
+      "rule_1": "100m radius from visit START location (stored in store.startLocation on visitStart)",
+      "rule_2": "Checked at visit CHECKOUT (gets current position, calculates distance)",
+      "rule_3": "Override available: 3 daily per user, tracked in store.dailyOverridesUsed + localStorage"
+    }
+  },
+
+  "api_to_database_mapping": {
+    "description": "Every API function and its data dependencies",
+    "submitVisit": {
+      "inputs": "VisitInput { customerId, customerName, decisionMakerStatus, interestLevel, nextAction, notes, location, photoUrl, durationSeconds }",
+      "touches_tables": ["visits (INSERT)", "audit_logs (if urgent action)"],
+      "derives_from": "store state + form input",
+      "missing_data_issue": "DOES NOT CAPTURE user_name - should JOIN from profiles at response",
+      "returns": "Visit { id, customerId, customerName, decisionMakerStatus, interestLevel, nextAction, ... }"
+    },
+    "submitCall": {
+      "inputs": "CallInput { customerId, customerName, callStatus, callNotes, callDurationSeconds, nextAction, requiresUrgentAction }",
+      "touches_tables": ["calls_submit (INSERT)", "audit_logs (if urgent action)"],
+      "missing_data_issue": "DOES NOT CAPTURE user_name",
+      "returns": "Call { id, customerId, customerName, callStatus, ... }"
+    },
+    "fetchVisits": {
+      "queries": "visits table, filtered by user_id",
+      "should_include": "JOIN profiles to add agent_name for display",
+      "current_issue": "Only returns user_id, not user name"
+    },
+    "fetchCalls": {
+      "queries": "calls_submit table, filtered by user_id",
+      "should_include": "JOIN profiles to add agent_name",
+      "current_issue": "Only returns user_id, not user name"
+    },
+    "createAuditLog": {
+      "inputs": "{ user_id, user_name, user_role, action_type, component, payload }",
+      "touches_tables": ["audit_logs (INSERT)"],
+      "captures_names": true,
+      "best_for": "Immutable audit trail of admin actions"
+    }
+  },
+
+  "denormalization_inventory": {
+    "description": "Which fields are intentionally copied to avoid JOINs (and why)",
+    "denormalized": {
+      "visits.customer_name": {
+        "source": "customers_import or form input",
+        "reason": "Preserve customer name as-was at visit time (customer record might be updated/deleted later)",
+        "update_safe": "Cannot be changed after insert - immutable copy"
+      },
+      "calls_submit.customer_name": {
+        "source": "form input",
+        "reason": "Preserve customer name at call time",
+        "update_safe": "Immutable"
+      },
+      "audit_logs.user_name, user_role": {
+        "source": "from profiles/cscart_admin_users at audit time",
+        "reason": "Preserve user identity and role when action occurred (for compliance)",
+        "update_safe": "Immutable audit log entry"
+      },
+      "idle_order_comments.user_name": {
+        "source": "cscart_admin_users at comment time",
+        "reason": "Preserve commenter identity",
+        "update_safe": "Immutable"
+      },
+      "cscart_orders.issuer_name": {
+        "source": "CS-Cart system",
+        "reason": "Synced from external system",
+        "update_safe": "Only updated on re-sync"
+      }
+    },
+    "NOT_denormalized_problem": {
+      "visits.user_name": "MISSING - should capture from profiles at submit",
+      "calls_submit.user_name": "MISSING - should capture from profiles at submit",
+      "consequence": "Must JOIN on every read to get agent name for display"
+    }
+  },
+
+  "common_query_patterns": {
+    "get_visit_with_full_agent_info": {
+      "need": "Display visit with agent's full name and role",
+      "query": "SELECT v.*, CONCAT(c.first_name, ' ', c.last_name) as agent_name, p.role FROM visits v JOIN profiles p ON v.user_id = p.id JOIN cscart_admin_users c ON p.cs_cart_user_id = c.cs_cart_user_id WHERE v.id = $1",
+      "why_needed": "visits table missing user_name"
+    },
+    "get_calls_for_agent": {
+      "need": "List all calls for a specific agent",
+      "query": "SELECT c.* FROM calls_submit c JOIN profiles p ON c.user_id = p.id WHERE p.cs_cart_user_id = $1 ORDER BY c.created_at DESC",
+      "parameter": "$1 = cscart_admin_users.cs_cart_user_id"
+    },
+    "get_audit_trail_for_user": {
+      "need": "All admin actions by a user (already has user_name)",
+      "query": "SELECT * FROM audit_logs WHERE user_id = $1 ORDER BY created_at DESC",
+      "note": "user_name already in audit_logs, no JOIN needed"
+    },
+    "get_customer_history": {
+      "need": "All visits + calls for a customer",
+      "query": "SELECT 'visit' as type, v.created_at, v.decision_maker_status, v.user_id FROM visits v WHERE v.customer_id = $1 UNION ALL SELECT 'call' as type, c.created_at, c.call_status, c.user_id FROM calls_submit c WHERE c.customer_id = $1 ORDER BY created_at DESC",
+      "parameter": "$1 = customerid from customers_import"
+    }
+  },
+
+  "rls_policy_summary": {
+    "description": "Which tables have Row-Level Security and what rules apply",
+    "tables_with_rls": {
+      "visits": "user_id must match auth.uid() for non-admins",
+      "calls_submit": "user_id must match auth.uid() for non-admins",
+      "location_tracking": "user_id must match auth.uid()",
+      "audit_logs": "admin/manager only (role-based check)"
+    },
+    "tables_without_rls_note": "customers_import, cscart_orders (readable by all) - consider implications",
+    "anon_key_limitation": "RLS policies block ANON_KEY access to user-specific data, use SERVICE_ROLE_KEY in backend"
+  }
+}
+
+

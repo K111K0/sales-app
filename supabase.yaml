@@ -1,0 +1,10 @@
+project_id: "ehbdfyrswygyofrqcpcl"
+account_tier: free
+
+functions:
+  - name: cs-cart-sync
+    esm_import: true
+  
+  - name: scheduled-cs-cart-sync
+    esm_import: true
+    cron: "*/5 * * * *"  # Runs every 5 minutes (0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55)

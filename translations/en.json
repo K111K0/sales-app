@@ -1,0 +1,10 @@
+{
+  "dashboard": {
+    "totalCompletion": "Total Completion",
+    "quotationsCompleted": "Quotations Completed",
+    "quickActions": "Quick Actions",
+    "mapTargets": "Map Targets",
+    "viewScheduled": "View Scheduled",
+    "aiSupport": "AI Support"
+  }
+}
